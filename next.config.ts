@@ -1,7 +1,10 @@
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Allow LAN devices to access Next.js development resources and HMR.
+  allowedDevOrigins: ["192.168.1.12"],
+
   experimental: {
     agentFeedback: true,
     // Signed-in pages render only after the browser has loaded the user (cookie session), so

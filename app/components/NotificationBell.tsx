@@ -3,8 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-
-const API_URL = "http://localhost:3001";
+import { API_URL } from "@/lib/config";
 
 type Notification = {
   id: number;
@@ -71,17 +70,24 @@ export default function NotificationBell({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to load notifications."
+          : "Unable to load notifications.",
       );
     }
   }, []);
 
   useEffect(() => {
-    loadNotifications();
+    const timeout = window.setTimeout(() => {
+      void loadNotifications();
+    }, 0);
 
-    const interval = window.setInterval(loadNotifications, 30000);
+    const interval = window.setInterval(() => {
+      void loadNotifications();
+    }, 30000);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(timeout);
+      window.clearInterval(interval);
+    };
   }, [loadNotifications]);
 
   const markAsRead = async (notificationId: number) => {
@@ -95,7 +101,7 @@ export default function NotificationBell({
         {
           method: "PATCH",
           headers: { Authorization: `Bearer ${token}` },
-        }
+        },
       );
 
       if (!response.ok) {
@@ -106,8 +112,8 @@ export default function NotificationBell({
         previous.map((notification) =>
           notification.id === notificationId
             ? { ...notification, isRead: true }
-            : notification
-        )
+            : notification,
+        ),
       );
 
       setUnreadCount((previous) => Math.max(0, previous - 1));
@@ -117,7 +123,7 @@ export default function NotificationBell({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to update notification."
+          : "Unable to update notification.",
       );
       return false;
     }
@@ -145,7 +151,7 @@ export default function NotificationBell({
         previous.map((notification) => ({
           ...notification,
           isRead: true,
-        }))
+        })),
       );
 
       setUnreadCount(0);
@@ -153,7 +159,7 @@ export default function NotificationBell({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to update notifications."
+          : "Unable to update notifications.",
       );
     } finally {
       setLoading(false);
@@ -161,7 +167,7 @@ export default function NotificationBell({
   };
 
   const handleNotificationClick = async (
-    notification: Notification
+    notification: Notification,
   ) => {
     if (!notification.isRead) {
       const success = await markAsRead(notification.id);
@@ -180,11 +186,10 @@ export default function NotificationBell({
 
       router.push(`/asset-requests?requestId=${requestId}`);
 
-      // Also notify the page if it is already open.
       window.dispatchEvent(
         new CustomEvent("open-asset-request", {
           detail: { requestId },
-        })
+        }),
       );
 
       return;
@@ -197,7 +202,7 @@ export default function NotificationBell({
       window.dispatchEvent(
         new CustomEvent("open-support-ticket", {
           detail: { ticketId: notification.ticket.id },
-        })
+        }),
       );
 
       return;
@@ -255,7 +260,7 @@ export default function NotificationBell({
         type="button"
         onClick={() => {
           setIsOpen((previous) => !previous);
-          loadNotifications();
+          void loadNotifications();
         }}
         className="relative flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
         aria-label="Notifications"
@@ -284,7 +289,7 @@ export default function NotificationBell({
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-[340px] max-w-[90vw] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl sm:w-[400px]">
+        <div className="absolute right-0 z-50 mt-2 w-85 max-w-[90vw] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl sm:w-100">
           <div className="flex items-center justify-between border-b border-gray-200 p-4">
             <div>
               <h3 className="font-bold text-gray-900">
@@ -311,14 +316,14 @@ export default function NotificationBell({
             </p>
           )}
 
-          <div className="max-h-[420px] overflow-y-auto">
+          <div className="max-h-105 overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="p-8 text-center">
                 <p className="font-semibold text-gray-700">
                   No notifications
                 </p>
                 <p className="mt-1 text-sm text-gray-500">
-                  You're all caught up.
+                  You&apos;re all caught up.
                 </p>
               </div>
             ) : (
@@ -374,7 +379,7 @@ export default function NotificationBell({
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                loadNotifications();
+                void loadNotifications();
               }}
               className="text-xs font-semibold text-blue-600 hover:underline"
             >
